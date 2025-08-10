@@ -1,13 +1,31 @@
 #!/usr/bin/env python3
 """
-Unified, simplified Discord bot entrypoint.
-Commands are implemented as Cogs under the commands/ package.
+Discord Bot - Simplified and Clean Architecture
+Entry point for the Discord bot with organized command structure.
 """
 
-from lib.bot_base import create_bot, run_bot
+import asyncio
+import sys
+from pathlib import Path
 
-# Create bot; cogs are registered in lib.bot_base.InactiveBot.setup_hook()
-bot = create_bot()
+# Add src directory to Python path
+src_path = Path(__file__).parent / "src"
+sys.path.insert(0, str(src_path))
+
+from core.bot_instance import create_bot, run_bot
+
+
+def main():
+    """Main entry point for the Discord bot."""
+    try:
+        bot = create_bot()
+        run_bot(bot)
+    except KeyboardInterrupt:
+        print("\n*** Bot shutdown requested by user")
+    except Exception as error:
+        print(f"*** Fatal error starting bot: {error}")
+        sys.exit(1)
+
 
 if __name__ == "__main__":
-    run_bot(bot)
+    main()
