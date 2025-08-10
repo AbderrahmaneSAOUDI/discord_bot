@@ -13,21 +13,16 @@ class EmbedBuilder:
             color=discord.Color.orange()
         )
         
-        # Build user list
+        # Build user list (emoji + name + last message duration only)
         user_list = []
         for data in inactive_users[:100]:  # Limit to 100
             member = data['member']
-            days = data.get('days_inactive', data.get('days', 0))
-            role = data.get('main_role', 'No role')
-            
-            # Format display
-            name = member.display_name[:15] + "..." if len(member.display_name) > 15 else member.display_name
-            role_display = role[:8] + "..." if len(role) > 8 else role
-            
-            if isinstance(days, int) and days != 999999:
-                user_list.append(f"• {name} [{role_display}] ({days}d)")
-            else:
-                user_list.append(f"• {name} [{role_display}] (Never)")
+            duration_str = data.get('duration_str') or (f"{data.get('days_inactive', 0)}d" if data.get('days_inactive') not in (None, 999999) else "Never posted")
+            # Determine emoji: yellow for inactive (7+ days), red for never posted
+            is_never = duration_str.lower().startswith("never")
+            emoji = "🔴" if is_never else "🟡"
+            name = member.display_name
+            user_list.append(f"{emoji} {name} - {duration_str}")
         
         # Split into fields
         EmbedBuilder._add_user_fields(embed, user_list)
@@ -60,29 +55,19 @@ class EmbedBuilder:
             inline=False
         )
         
-        # Member list
+        # Member list (emoji + name + last message duration only)
         member_list = []
         for data in member_data[:50]:  # Show top 50
             member = data['member']
             duration_str = data['duration_str']
             status = data['status']
-            role = data['main_role']
-            
-            name = member.display_name[:12] + "..." if len(member.display_name) > 12 else member.display_name
-            role_display = role[:8] + "..." if len(role) > 8 else role
-            
+            name = member.display_name
             emoji = "🟢" if status == "Active" else "🟡" if status == "Inactive" else "🔴"
-            member_list.append(f"{emoji} {name} [{role_display}] - {duration_str}")
+            member_list.append(f"{emoji} {name} - {duration_str}")
         
-        EmbedBuilder._add_user_fields(embed, member_list, "📋 Most Recent Activity:")
-        
-        embed.add_field(
-            name="🎯 Legend:",
-            value="🟢 Active (< 7 days) | 🟡 Inactive (7+ days) | 🔴 Never posted",
-            inline=False
-        )
-        
-        return embed
+    EmbedBuilder._add_user_fields(embed, member_list, "📋 Most Recent Activity:")
+    embed.add_field(name="🎯 Legend:", value="🟢 Active (<7d) | 🟡 Inactive (≥7d) | 🔴 Never posted", inline=False)
+    return embed
     
     @staticmethod
     def _add_user_fields(embed, user_list, field_name="Users:"):

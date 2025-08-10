@@ -1,15 +1,40 @@
 import discord
 from discord.ext import commands
+from typing import Dict, List, Tuple, Any
 from config import BOT_TOKEN
 
-def create_bot():
+
+class InactiveBot(commands.Bot):
+    """Bot with a pending operations store per guild."""
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Track pending operations per guild: ('members'|'all', users)
+        self.pending = {}
+
+    async def setup_hook(self):
+        # Import and register cogs here to avoid top-level awaits in bot.py
+        from commands.inactive import InactiveCog
+        from commands.all_users import AllUsersCog
+        from commands.analyze import AnalyzeCog
+        from commands.manage import ManageCog
+        from commands.full_server import FullServerCog
+
+        await self.add_cog(InactiveCog(self))
+        await self.add_cog(AllUsersCog(self))
+        await self.add_cog(AnalyzeCog(self))
+        await self.add_cog(ManageCog(self))
+        await self.add_cog(FullServerCog(self))
+
+def create_bot() -> InactiveBot:
     """Create a bot instance with standard intents"""
     intents = discord.Intents.default()
     intents.message_content = True
     intents.members = True
     intents.guilds = True
     
-    bot = commands.Bot(command_prefix='!', intents=intents)
+    bot = InactiveBot(command_prefix='!', intents=intents)
+    # Ensure pending store exists on bot
+    bot.pending = {}
     
     @bot.event
     async def on_ready():
@@ -28,7 +53,7 @@ def create_bot():
     
     return bot
 
-def run_bot(bot):
+def run_bot(bot) -> None:
     """Run the bot with error handling"""
     if not BOT_TOKEN:
         print("Error: BOT_TOKEN not found in environment variables")
